@@ -16,6 +16,7 @@ if __name__ == '__main__' and '--visibility' in sys.argv:
     raise SystemExit(0)
 
 import rclpy
+from apriltag_msgs.msg import AprilTagDetectionArray
 from geometry_msgs.msg import Twist
 from hw3.ekf_waypoint_controller import EKFWaypointController
 from hw3.velocity_mapping import K_V
@@ -28,6 +29,7 @@ from hw3.waypoint_motion import (
 from .coverage_path import generate_coverage_path, route_length
 from .coverage_plot import plot_coverage_path
 from .map_geometry import USABLE_WORKSPACE
+from .tag_map import WORKSPACE_TAGS
 
 
 def contains_point(rectangle, point):
@@ -41,9 +43,11 @@ class CoverageWaypointController(EKFWaypointController):
     """Track generated coverage waypoints with HW4's periodic checks."""
 
     def __init__(self, visibility_override=False):
-        waypoints = generate_coverage_path()
         super().__init__()
-        self.motion.waypoints = waypoints
+        self.coverage_path_ready = False
+        self.known_tag_seen = False
+        self.create_subscription(AprilTagDetectionArray, '/detections',
+                                 self.detections_callback, 10)
         configured_visibility = self.declare_parameter(
             'visibility', False
         ).value
@@ -64,13 +68,35 @@ class CoverageWaypointController(EKFWaypointController):
         self.drive_started = None
         self.pause_until = None
         self.boundary_stopped = False
+        self.get_logger().info('Waiting for a mapped AprilTag to set route start.')
+
+    def detections_callback(self, message):
+        known_ids = {int(name[4:]) for name in WORKSPACE_TAGS}
+        self.known_tag_seen = self.known_tag_seen or any(
+            detection.id in known_ids for detection in message.detections
+        )
+
+    def pose_callback(self, message):
+        super().pose_callback(message)
+        if self.coverage_path_ready or not self.known_tag_seen:
+            return
+        pose = self.latest_estimated_position
+        if pose is None:
+            return
+        x, y, yaw = pose
+        if not contains_point(USABLE_WORKSPACE, (x, y)):
+            self.boundary_stop('localized start pose is outside safe workspace')
+            return
+        waypoints = generate_coverage_path(start=(x, y), start_yaw=yaw)
+        self.motion.waypoints = waypoints
+        self.motion.current_waypoint_idx = 0
+        self.motion.phase = 'position'
+        self.motion.finished = False
+        self.motion.reset_turn()
+        self.coverage_path_ready = True
         self.get_logger().info(
-            f'HW5 coverage route: {len(waypoints)} waypoints, '
-            f'{route_length(waypoints):.3f} m; '
-            f'usable workspace x=[{USABLE_WORKSPACE.x_min:.3f}, '
-            f'{USABLE_WORKSPACE.x_max:.3f}], '
-            f'y=[{USABLE_WORKSPACE.y_min:.3f}, '
-            f'{USABLE_WORKSPACE.y_max}] m.'
+            f'Coverage starts at localized pose ({x:.3f}, {y:.3f}); '
+            f'{len(waypoints)} waypoints, {route_length(waypoints):.3f} m.'
         )
         if self.visibility:
             plot_coverage_path(waypoints)
@@ -85,6 +111,9 @@ class CoverageWaypointController(EKFWaypointController):
 
     def control_loop(self):
         now = self._now_seconds()
+        if not self.coverage_path_ready:
+            self.publish_stop()
+            return
         if self.boundary_stopped:
             self.publish_stop()
             return

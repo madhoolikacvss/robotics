@@ -13,7 +13,7 @@ from .map_geometry import (
 LANE_SPACING = 0.8 * ROBOT_SIDE
 
 
-def generate_coverage_path(workspace=USABLE_WORKSPACE, lane_spacing=LANE_SPACING):
+def generate_coverage_path(workspace=USABLE_WORKSPACE, lane_spacing=LANE_SPACING, start=None, start_yaw=0.0):
     """Return (x, y, yaw) waypoints for back-and-forth horizontal passes.
 
     The first and last passes reach the safe inset's lower and upper edges.
@@ -23,17 +23,23 @@ def generate_coverage_path(workspace=USABLE_WORKSPACE, lane_spacing=LANE_SPACING
     if not math.isfinite(lane_spacing) or lane_spacing <= 0.0:
         raise ValueError('Lane spacing must be positive and finite.')
 
-    lane_count = max(1, math.ceil(
-        (workspace.y_max - workspace.y_min) / lane_spacing
-    ))
-    actual_spacing = (workspace.y_max - workspace.y_min) / lane_count
-    points = []
-    for lane in range(lane_count + 1):
-        y = workspace.y_min + lane * actual_spacing
-        if lane % 2 == 0:
-            points.extend(((workspace.x_min, y), (workspace.x_max, y)))
-        else:
-            points.extend(((workspace.x_max, y), (workspace.x_min, y)))
+    if start is None:
+        first_x, first_y, first_yaw = workspace.x_min, workspace.y_min, 0.0
+    else:
+        first_x, first_y = start
+        first_yaw = start_yaw
+        if not (workspace.x_min <= first_x <= workspace.x_max and workspace.y_min <= first_y <= workspace.y_max):
+            raise ValueError('Start pose must be inside the usable workspace.')
+    lane_count = max(1, math.ceil((workspace.y_max - first_y) / lane_spacing))
+    actual_spacing = (workspace.y_max - first_y) / lane_count
+    points = [(first_x, first_y)]
+    first_end = workspace.x_max if first_x <= (workspace.x_min + workspace.x_max) / 2 else workspace.x_min
+    if not math.isclose(first_x, first_end):
+        points.append((first_end, first_y))
+    for lane in range(1, lane_count + 1):
+        y = first_y + lane * actual_spacing
+        side_x = workspace.x_min if math.isclose(points[-1][0], workspace.x_max) else workspace.x_max
+        points.extend(((points[-1][0], y), (side_x, y)))
 
     waypoints = []
     for index, (x, y) in enumerate(points):
@@ -45,6 +51,8 @@ def generate_coverage_path(workspace=USABLE_WORKSPACE, lane_spacing=LANE_SPACING
             yaw = math.atan2(y - previous_y, x - previous_x)
         else:
             yaw = 0.0
+        if index == 0 and start is not None:
+            yaw = first_yaw
         waypoints.append((x, y, yaw))
     return waypoints
 
