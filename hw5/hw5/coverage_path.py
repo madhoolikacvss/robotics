@@ -1,24 +1,23 @@
-"""Generate a tag-map-based serpentine coverage route."""
+"""Generate a tag-map-based inward rectangular spiral coverage route."""
 
 import math
 
 from .map_geometry import (
-    ROBOT_SIDE,
     USABLE_WORKSPACE,
     WALL_CENTER_CLEARANCE,
 )
 
 
-# Leave lane overlap so modest tracking error is less likely to create gaps.
-LANE_SPACING = 0.8 * ROBOT_SIDE
+# Coil-to-coil centerline spacing. The vacuum width is 0.7 ft (0.21336 m),
+# so 0.20 m spacing gives about 1.34 cm nominal overlap between tracks.
+LANE_SPACING = 0.20
 
 
 def generate_coverage_path(workspace=USABLE_WORKSPACE, lane_spacing=LANE_SPACING, start=None, start_yaw=0.0):
-    """Return (x, y, yaw) waypoints for back-and-forth horizontal passes.
+    """Return (x, y, yaw) waypoints for a coiled, inward spiral.
 
-    The first and last passes reach the safe inset's lower and upper edges.
-    The x/y limits come from workspace tag poses through map_geometry; no
-    route coordinates or room dimensions are hardcoded here.
+    The route begins at ``start`` when supplied, follows the lower edge toward
+    the right, then coils inward with tag-derived bounds and overlapping lanes.
     """
     if not math.isfinite(lane_spacing) or lane_spacing <= 0.0:
         raise ValueError('Lane spacing must be positive and finite.')
@@ -30,16 +29,26 @@ def generate_coverage_path(workspace=USABLE_WORKSPACE, lane_spacing=LANE_SPACING
         first_yaw = start_yaw
         if not (workspace.x_min <= first_x <= workspace.x_max and workspace.y_min <= first_y <= workspace.y_max):
             raise ValueError('Start pose must be inside the usable workspace.')
-    lane_count = max(1, math.ceil((workspace.y_max - first_y) / lane_spacing))
-    actual_spacing = (workspace.y_max - first_y) / lane_count
     points = [(first_x, first_y)]
-    first_end = workspace.x_max if first_x <= (workspace.x_min + workspace.x_max) / 2 else workspace.x_min
-    if not math.isclose(first_x, first_end):
-        points.append((first_end, first_y))
-    for lane in range(1, lane_count + 1):
-        y = first_y + lane * actual_spacing
-        side_x = workspace.x_min if math.isclose(points[-1][0], workspace.x_max) else workspace.x_max
-        points.extend(((points[-1][0], y), (side_x, y)))
+    left, right = workspace.x_min, workspace.x_max
+    bottom, top = workspace.y_min, workspace.y_max
+    points.extend(((right, first_y), (right, top), (left, top),
+                   (left, bottom + lane_spacing)))
+
+    while (right - left > 2.0 * lane_spacing
+           and top - bottom > 2.0 * lane_spacing):
+        left += lane_spacing
+        right -= lane_spacing
+        bottom += lane_spacing
+        top -= lane_spacing
+        points.extend(((right, bottom), (right, top), (left, top),
+                       (left, bottom + lane_spacing)))
+
+    # Finish through the remaining center strip instead of leaving a hole.
+    center_x = 0.5 * (left + right)
+    center_y = 0.5 * (bottom + top)
+    if math.hypot(points[-1][0] - center_x, points[-1][1] - center_y) > 1e-6:
+        points.append((center_x, center_y))
 
     waypoints = []
     for index, (x, y) in enumerate(points):
