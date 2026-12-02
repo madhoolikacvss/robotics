@@ -63,6 +63,8 @@ def generate_coverage_path(workspace=USABLE_WORKSPACE, lane_spacing=LANE_SPACING
         if index == 0 and start is not None:
             yaw = first_yaw
         waypoints.append((x, y, yaw))
+
+        print(f'Waypoint!!!!!!!!!!!!!!!1 {index:02d}: x={x:.3f}, y={y:.3f}, yaw={yaw:.3f} rad')
     return waypoints
 
 
