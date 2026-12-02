@@ -111,6 +111,8 @@ def main():
     start_pose = (float(xs[0]), float(ys[0]))
     try:
         waypoints = generate_coverage_path(start=start_pose)
+        for index, (x, y, yaw) in enumerate(waypoints):
+            print(f'Waypoint {index:02d}: x={x:.3f}, y={y:.3f}, yaw={yaw:.3f} rad')
     except ValueError:
         print('First logged pose is outside the safe inset; plotting the '
               'tag-derived coverage route from the inset corner instead.')
