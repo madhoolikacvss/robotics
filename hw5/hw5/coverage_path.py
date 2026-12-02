@@ -8,9 +8,9 @@ from .map_geometry import (
 )
 
 
-# Coil-to-coil centerline spacing. The vacuum width is 0.7 ft (0.21336 m),
-# so 0.20 m spacing gives about 1.34 cm nominal overlap between tracks.
-LANE_SPACING = 0.20
+# Coil-to-coil centerline spacing. The vacuum width is 0.168 m,
+# so 0.151 m spacing gives about 10% nominal overlap between tracks.
+LANE_SPACING = 0.151
 
 
 def generate_coverage_path(workspace=USABLE_WORKSPACE, lane_spacing=LANE_SPACING, start=None, start_yaw=0.0):

@@ -17,7 +17,7 @@ from typing import Optional
 import numpy as np
 import rclpy
 from apriltag_msgs.msg import AprilTagDetectionArray
-from geometry_msgs.msg import PoseStamped, Twist
+from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped, Twist
 from rclpy.duration import Duration
 from rclpy.logging import LoggingSeverity
 from rclpy.node import Node
@@ -477,6 +477,9 @@ class AprilTagEKFLocalizer(Node):
 
         self.pose_publisher = self.create_publisher(
             PoseStamped, '/robot_pose_estimate', 10
+        )
+        self.pose_covariance_publisher = self.create_publisher(
+            PoseWithCovarianceStamped, '/robot_pose_estimate_covariance', 10
         )
         self.tag_positions_publisher = self.create_publisher(
             String, '/tag_positions', 10
@@ -1026,6 +1029,17 @@ class AprilTagEKFLocalizer(Node):
         pose.pose.orientation.z = math.sin(yaw / 2.0)
         pose.pose.orientation.w = math.cos(yaw / 2.0)
         self.pose_publisher.publish(pose)
+
+        pose_with_covariance = PoseWithCovarianceStamped()
+        pose_with_covariance.header = pose.header
+        pose_with_covariance.pose.pose = pose.pose
+        covariance_indices = (0, 1, 5)
+        for row, covariance_row in enumerate(covariance_indices):
+            for column, covariance_column in enumerate(covariance_indices):
+                pose_with_covariance.pose.covariance[
+                    covariance_row * 6 + covariance_column
+                ] = float(self.ekf.covariance[row, column])
+        self.pose_covariance_publisher.publish(pose_with_covariance)
 
         if (
             self.last_log_time is None
