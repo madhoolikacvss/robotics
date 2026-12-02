@@ -14,7 +14,7 @@ WORKSPACE_TAGS = {
     'tag_8': {'side': 'right', 'pose': (2.44, 0.37, 0.15, math.pi / 2, 0.0, -math.pi / 2)},
     'tag_9': {'side': 'right', 'pose': (2.44, 2.63, 0.15, math.pi / 2, 0.0, -math.pi / 2)},
     'tag_10': {'side': 'right', 'pose': (2.44, 1.55, 0.15, math.pi / 2, 0.0, -math.pi / 2)},
-    'tag_4': {'side': 'bottom', 'pose': (1.16, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
+    'tag_4': {'side': 'bottom', 'pose': (2.16, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
     'tag_5': {'side': 'bottom', 'pose': (1.38, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
     'tag_6': {'side': 'bottom', 'pose': (0.26, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
     'tag_0': {'side': 'top', 'pose': (0.35, 3.05, 0.15, math.pi / 2, 0.0, 0.0)},
