@@ -64,3 +64,6 @@ USABLE_WORKSPACE = WORKSPACE.inset(WALL_CENTER_CLEARANCE)
 # itself uses the stricter 26.55 cm wall clearance above.
 _START_INSET = ROBOT_TURN_RADIUS + 0.25 * FT_TO_M + ENDPOINT_INSET
 START = (WORKSPACE.x_min + _START_INSET, WORKSPACE.y_min + _START_INSET)
+print(f'Workspace rectangle: {WORKSPACE}')
+print(f'Usable workspace rectangle: {USABLE_WORKSPACE}')
+print(f'Initial localization pose!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!: {START}')
