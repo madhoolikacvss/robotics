@@ -20,8 +20,8 @@ from hw5.tag_map import WORKSPACE_TAGS
 PLOT_INTERVAL = 0.5
 SMOOTHING_WINDOW = 10  # pose samples; centered to avoid shifting the route
 FT_TO_M = 0.3048
-ROBOT_LENGTH = 0.9 * FT_TO_M
-ROBOT_WIDTH = 0.7 * FT_TO_M
+ROBOT_LENGTH = 0.63 * FT_TO_M
+ROBOT_WIDTH = 0.56 * FT_TO_M
 
 
 def load_csv(path):
@@ -70,7 +70,7 @@ def smooth_pose(xs, ys, yaws, window=SMOOTHING_WINDOW):
 
 
 def robot_corners(x, y, yaw):
-    """Corners of the oriented 0.9 ft by 0.7 ft robot footprint."""
+    """Corners of the oriented 0.63 ft by 0.56 ft robot footprint."""
     forward = np.array([np.cos(yaw), np.sin(yaw)]) * ROBOT_LENGTH / 2
     side = np.array([-np.sin(yaw), np.cos(yaw)]) * ROBOT_WIDTH / 2
     center = np.array([x, y])
@@ -143,7 +143,7 @@ def main():
     )
     ax.add_collection(footprint_collection)
     ax.plot([], [], color='#f97316', linewidth=8, alpha=0.35,
-            label='Area swept by 0.9 ft × 0.7 ft robot')
+            label='Area swept by 0.63 ft × 0.56 ft robot')
     ax.plot(xs_plot, ys_plot, '-', color='tab:red', linewidth=1.2,
             alpha=0.65, label=f'Smoothed trajectory ({SMOOTHING_WINDOW}-sample mean)')
     ax.scatter(xs_plot, ys_plot, color='tab:red', s=18, zorder=3)
