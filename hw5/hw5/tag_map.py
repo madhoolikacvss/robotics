@@ -11,18 +11,18 @@ import math
 
 
 WORKSPACE_TAGS = {
-    'tag_8': {'side': 'right', 'pose': (2.24, 0.33, 0.15, math.pi / 2, 0.0, -math.pi / 2)},
-    'tag_9': {'side': 'right', 'pose': (2.17, 2.06, 0.15, math.pi / 2, 0.0, -math.pi / 2)},
-    'tag_10': {'side': 'right', 'pose': (2.17, 1.10, 0.15, math.pi / 2, 0.0, -math.pi / 2)},
-    'tag_4': {'side': 'bottom', 'pose': (1.99, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
-    'tag_5': {'side': 'bottom', 'pose': (1.22, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
-    'tag_6': {'side': 'bottom', 'pose': (0.33, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
-    'tag_0': {'side': 'top', 'pose': (0.29, 2.56, 0.15, math.pi / 2, 0.0, 0.0)},
-    'tag_1': {'side': 'top', 'pose': (1.69, 2.56, 0.15, math.pi / 2, 0.0, 0.0)},
-    'tag_2': {'side': 'top', 'pose': (0.94, 2.56, 0.15, math.pi / 2, 0.0, 0.0)},
-    'tag_7': {'side': 'left', 'pose': (0.0, 1.53, 0.15, math.pi / 2, 0.0, math.pi / 2)},
-    'tag_12': {'side': 'left', 'pose': (0.0, 0.6, 0.15, math.pi / 2, 0.0, math.pi / 2)},
-    'tag_11': {'side': 'left', 'pose': (0.0, 2.21, 0.15, math.pi / 2, 0.0, math.pi / 2)},
+    'tag_8': {'side': 'right', 'pose': (2.44, 0.37, 0.15, math.pi / 2, 0.0, -math.pi / 2)},
+    'tag_9': {'side': 'right', 'pose': (2.44, 2.63, 0.15, math.pi / 2, 0.0, -math.pi / 2)},
+    'tag_10': {'side': 'right', 'pose': (2.44, 1.55, 0.15, math.pi / 2, 0.0, -math.pi / 2)},
+    'tag_4': {'side': 'bottom', 'pose': (1.16, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
+    'tag_5': {'side': 'bottom', 'pose': (1.38, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
+    'tag_6': {'side': 'bottom', 'pose': (0.26, 0.0, 0.15, math.pi / 2, 0.0, math.pi)},
+    'tag_0': {'side': 'top', 'pose': (0.35, 3.05, 0.15, math.pi / 2, 0.0, 0.0)},
+    'tag_1': {'side': 'top', 'pose': (1.25, 3.10, 0.15, math.pi / 2, 0.0, 0.0)},
+    'tag_7': {'side': 'top', 'pose': (2.11, 3.10, 0.15, math.pi / 2, 0.0, 0.0)},
+    'tag_3': {'side': 'left', 'pose': (0.045, 0.93, 0.15, math.pi / 2, 0.0, math.pi / 2)},
+    'tag_12': {'side': 'left', 'pose': (0.0, 2.63, 0.15, math.pi / 2, 0.0, math.pi / 2)},
+    'tag_11': {'side': 'left', 'pose': (0.0, 0.31, 0.15, math.pi / 2, 0.0, math.pi / 2)},
 }
 
 TAG_POSES_WORLD = {
