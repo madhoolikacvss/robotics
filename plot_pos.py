@@ -11,6 +11,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import PolyCollection
+from matplotlib.path import Path as PolygonPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'hw5'))
 from hw5.coverage_path import generate_coverage_path, route_length
@@ -20,8 +21,11 @@ from hw5.tag_map import WORKSPACE_TAGS
 PLOT_INTERVAL = 0.5
 SMOOTHING_WINDOW = 10  # pose samples; centered to avoid shifting the route
 FT_TO_M = 0.3048
-ROBOT_LENGTH = 0.63 * FT_TO_M
-ROBOT_WIDTH = 0.56 * FT_TO_M
+# ROBOT_LENGTH = 0.63 * FT_TO_M
+# ROBOT_WIDTH = 0.56 * FT_TO_M
+ROBOT_LENGTH = 0.045
+ROBOT_WIDTH = 0.045
+COVERAGE_GRID_RESOLUTION = 0.01
 
 
 def load_csv(path):
@@ -96,6 +100,54 @@ def swept_footprint_polygons(xs, ys, yaws):
     return polygons
 
 
+def calculate_covered_areas(polygons):
+    """Estimate swept area within the planner inset and physical workspace."""
+    width = WORKSPACE.x_max - WORKSPACE.x_min
+    height = WORKSPACE.y_max - WORKSPACE.y_min
+    columns = int(np.ceil(width / COVERAGE_GRID_RESOLUTION))
+    rows = int(np.ceil(height / COVERAGE_GRID_RESOLUTION))
+    cell_width = width / columns
+    cell_height = height / rows
+    x_centers = WORKSPACE.x_min + (np.arange(columns) + 0.5) * cell_width
+    y_centers = WORKSPACE.y_min + (np.arange(rows) + 0.5) * cell_height
+    covered = np.zeros((rows, columns), dtype=bool)
+
+    for polygon in polygons:
+        min_x, min_y = polygon.min(axis=0)
+        max_x, max_y = polygon.max(axis=0)
+        col_start = np.searchsorted(x_centers, min_x, side='left')
+        col_end = np.searchsorted(x_centers, max_x, side='right')
+        row_start = np.searchsorted(y_centers, min_y, side='left')
+        row_end = np.searchsorted(y_centers, max_y, side='right')
+        if col_start >= col_end or row_start >= row_end:
+            continue
+
+        x_slice = x_centers[col_start:col_end]
+        y_slice = y_centers[row_start:row_end]
+        grid_x, grid_y = np.meshgrid(x_slice, y_slice)
+        points = np.column_stack((grid_x.ravel(), grid_y.ravel()))
+        polygon_mask = PolygonPath(polygon).contains_points(points)
+        covered[row_start:row_end, col_start:col_end] |= polygon_mask.reshape(
+            grid_x.shape
+        )
+
+    inner_mask = (
+        (x_centers[None, :] >= USABLE_WORKSPACE.x_min)
+        & (x_centers[None, :] <= USABLE_WORKSPACE.x_max)
+        & (y_centers[:, None] >= USABLE_WORKSPACE.y_min)
+        & (y_centers[:, None] <= USABLE_WORKSPACE.y_max)
+    )
+    cell_area = cell_width * cell_height
+    inner_covered = np.count_nonzero(covered & inner_mask) * cell_area
+    total_covered = np.count_nonzero(covered) * cell_area
+    inner_area = (
+        (USABLE_WORKSPACE.x_max - USABLE_WORKSPACE.x_min)
+        * (USABLE_WORKSPACE.y_max - USABLE_WORKSPACE.y_min)
+    )
+    total_area = width * height
+    return inner_covered, inner_area, total_covered, total_area
+
+
 def main():
     csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('hw5_robot_position.csv')
     ts, xs, ys, yaws = load_csv(csv_path)
@@ -120,6 +172,20 @@ def main():
 
     route_x = [point[0] for point in waypoints]
     route_y = [point[1] for point in waypoints]
+    footprint_polygons = swept_footprint_polygons(
+        xs_smooth, ys_smooth, yaws_smooth
+    )
+    inner_covered, inner_area, total_covered, total_area = (
+        calculate_covered_areas(footprint_polygons)
+    )
+    print(
+        f'Covered inner design area: {inner_covered:.3f} m² / '
+        f'{inner_area:.3f} m² ({inner_covered / inner_area:.1%})'
+    )
+    print(
+        f'Covered wall-to-wall area: {total_covered:.3f} m² / '
+        f'{total_area:.3f} m² ({total_covered / total_area:.1%})'
+    )
     fig, ax = plt.subplots(figsize=(8, 8))
     ax.add_patch(plt.Rectangle(
         (WORKSPACE.x_min, WORKSPACE.y_min),
@@ -138,12 +204,12 @@ def main():
     ax.plot(route_x, route_y, '-o', color='tab:blue', linewidth=2,
             markersize=4, label='HW5 coverage route')
     footprint_collection = PolyCollection(
-        swept_footprint_polygons(xs_smooth, ys_smooth, yaws_smooth),
+        footprint_polygons,
         facecolors='#f97316', edgecolors='none', alpha=0.28, zorder=2,
     )
     ax.add_collection(footprint_collection)
     ax.plot([], [], color='#f97316', linewidth=8, alpha=0.35,
-            label='Area swept by 0.63 ft × 0.56 ft robot')
+            label='Area swept by effective 4.5 cm × 4.5 cm robot')
     ax.plot(xs_plot, ys_plot, '-', color='tab:red', linewidth=1.2,
             alpha=0.65, label=f'Smoothed trajectory ({SMOOTHING_WINDOW}-sample mean)')
     ax.scatter(xs_plot, ys_plot, color='tab:red', s=18, zorder=3)
